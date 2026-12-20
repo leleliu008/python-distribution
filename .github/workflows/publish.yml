@@ -224,7 +224,7 @@ jobs:
           path: python-${{ needs.check.outputs.release-version }}-netbsd-${{ matrix.target-version }}-amd64.tar.xz
 
 
-  macos:
+  macos-arm64:
 
     needs: check
 
@@ -235,8 +235,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target-version: ['10.15', '11.0', '12.0', '13.0', '14.0', '15.0', '26.0']
-        target-arch: [arm64, x86_64]
+        target-version: ['11.0', '12.0', '13.0', '14.0', '15.0', '26.0']
 
     env:
       MACOSX_DEPLOYMENT_TARGET: ${{ matrix.target-version }}
@@ -244,12 +243,39 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
-      - run: ./bundle.sh ${{ needs.check.outputs.release-version }} macos-${{ matrix.target-version }}-${{ matrix.target-arch }}
+      - run: ./bundle.sh ${{ needs.check.outputs.release-version }} macos-${{ matrix.target-version }}-arm64
 
       - uses: actions/upload-artifact@v6
         with:
-          name: python-${{ needs.check.outputs.release-version }}-macos-${{ matrix.target-version }}-${{ matrix.target-arch }}.tar.xz
-          path: python-${{ needs.check.outputs.release-version }}-macos-${{ matrix.target-version }}-${{ matrix.target-arch }}.tar.xz
+          name: python-${{ needs.check.outputs.release-version }}-macos-${{ matrix.target-version }}-arm64.tar.xz
+          path: python-${{ needs.check.outputs.release-version }}-macos-${{ matrix.target-version }}-arm64.tar.xz
+
+
+  macos-x86_64:
+
+    needs: check
+
+    if: needs.check.outputs.if-new-release == 'yes'
+
+    runs-on: macos-26-intel
+
+    strategy:
+      fail-fast: false
+      matrix:
+        target-version: ['10.15', '11.0', '12.0', '13.0', '14.0', '15.0', '26.0']
+
+    env:
+      MACOSX_DEPLOYMENT_TARGET: ${{ matrix.target-version }}
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - run: ./bundle.sh ${{ needs.check.outputs.release-version }} macos-${{ matrix.target-version }}-x86_64
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: python-${{ needs.check.outputs.release-version }}-macos-${{ matrix.target-version }}-x86_64.tar.xz
+          path: python-${{ needs.check.outputs.release-version }}-macos-${{ matrix.target-version }}-x86_64.tar.xz
 
 
   linux-loongarch64:
@@ -282,7 +308,7 @@ jobs:
           path: python-${{ needs.check.outputs.release-version }}-linux-any-loongarch64.tar.xz
 
 
-  linux-other:
+  linux:
 
     needs: check
 
@@ -339,7 +365,7 @@ jobs:
 
   publish:
 
-    needs: [check, dragonflybsd, midnightbsd, freebsd, openbsd, netbsd, macos, linux-loongarch64, linux-other]
+    needs: [check, dragonflybsd, midnightbsd, freebsd, openbsd, netbsd, macos-arm64, macos-x86_64, linux-loongarch64, linux]
 
     if: needs.check.outputs.if-new-release == 'yes'
 
