@@ -2,30 +2,24 @@
 
 set -e
 
-COLOR_GREEN='\033[0;32m'        # Green
-COLOR_PURPLE='\033[0;35m'       # Purple
-COLOR_OFF='\033[0m'             # Reset
-
-echo() {
-    printf '%b\n' "$*"
-}
+COLOR_GREEN='\033[0;32m'
+COLOR_PURPLE='\033[0;35m'
+COLOR_OFF='\033[0m'
 
 run() {
-    echo "${COLOR_PURPLE}==>${COLOR_OFF} ${COLOR_GREEN}$@${COLOR_OFF}"
-    eval "$@"
+    printf '%b\n' "${COLOR_PURPLE}==>${COLOR_OFF} ${COLOR_GREEN}$*${COLOR_OFF}"
+    "$@"
 }
 
-__setup_dragonflybsd() {
-__setup_freebsd
-}
-
-__setup_freebsd() {
-    run $sudo pkg install -y curl libnghttp2 coreutils findutils gsed gmake gcc
+__setup_midnightbsd() {
+    run $sudo mport index
+    run $sudo mport update perl5 || true
+    run $sudo mport install coreutils findutils gsed gmake || true
 
     run $sudo ln -sf /usr/local/bin/gln        bin/ln
     run $sudo ln -sf /usr/local/bin/gsed       bin/sed
-    run $sudo ln -sf /usr/local/bin/gfind      bin/find
     run $sudo ln -sf /usr/local/bin/gmake      bin/make
+    run $sudo ln -sf /usr/local/bin/gfind      bin/find
     run $sudo ln -sf /usr/local/bin/gstat      bin/stat
     run $sudo ln -sf /usr/local/bin/gdate      bin/date
     run $sudo ln -sf /usr/local/bin/ghead      bin/head
@@ -37,13 +31,77 @@ __setup_freebsd() {
     run $sudo ln -sf /usr/local/bin/gsha256sum bin/sha256sum
 }
 
-__setup_openbsd() {
-    run $sudo pkg_add curl coreutils findutils gsed gmake gcc%11 libarchive
+__setup_dragonflybsd() {
+    run $sudo pkg install -y coreutils findutils gsed gmake
 
     run $sudo ln -sf /usr/local/bin/gln        bin/ln
     run $sudo ln -sf /usr/local/bin/gsed       bin/sed
-    run $sudo ln -sf /usr/local/bin/gfind      bin/find
     run $sudo ln -sf /usr/local/bin/gmake      bin/make
+    run $sudo ln -sf /usr/local/bin/gfind      bin/find
+    run $sudo ln -sf /usr/local/bin/gstat      bin/stat
+    run $sudo ln -sf /usr/local/bin/gdate      bin/date
+    run $sudo ln -sf /usr/local/bin/ghead      bin/head
+    run $sudo ln -sf /usr/local/bin/gnproc     bin/nproc
+    run $sudo ln -sf /usr/local/bin/gbase64    bin/base64
+    run $sudo ln -sf /usr/local/bin/gunlink    bin/unlink
+    run $sudo ln -sf /usr/local/bin/ginstall   bin/install
+    run $sudo ln -sf /usr/local/bin/grealpath  bin/realpath
+    run $sudo ln -sf /usr/local/bin/gsha256sum bin/sha256sum
+}
+
+__setup_freebsd() {
+    FREEBSD_VERSION="$(freebsd-version)"
+    FREEBSD_VERSION="${FREEBSD_VERSION%-*}"
+
+    case $FREEBSD_VERSION in
+        15.0)
+            for x in 'grep-3.12' 'gsed-4.10' 'gmake-4.4.1' 'coreutils-9.12' 'findutils-4.11.0'
+            do
+                f="$x-freebsd-14.5-amd64.release.tar.xz"
+                run curl -LO "https://github.com/leleliu008/uppm-package-repository-freebsd-14.5-amd64/releases/download/2026.12.07/$f"
+                run bsdtar xf "$f" --strip-components=1
+            done
+            ;;
+        13.*)
+            for x in 'grep-3.12' 'gsed-4.9' 'gmake-4.4.1' 'coreutils-9.4' 'findutils-4.9.0'
+            do
+                f="$x-freebsd-13.2-amd64.release.tar.xz"
+                run curl -LO "https://github.com/leleliu008/uppm-package-repository-freebsd-13.2-amd64/releases/download/2025.07.21/$f"
+                run bsdtar xf "$f" --strip-components=1
+            done
+            ;;
+        *)
+            run $sudo pkg install -y coreutils findutils gsed gmake
+
+            run $sudo ln -sf /usr/local/bin/gln        bin/ln
+            run $sudo ln -sf /usr/local/bin/gsed       bin/sed
+            run $sudo ln -sf /usr/local/bin/gmake      bin/make
+            run $sudo ln -sf /usr/local/bin/gfind      bin/find
+            run $sudo ln -sf /usr/local/bin/gstat      bin/stat
+            run $sudo ln -sf /usr/local/bin/gdate      bin/date
+            run $sudo ln -sf /usr/local/bin/ghead      bin/head
+            run $sudo ln -sf /usr/local/bin/gnproc     bin/nproc
+            run $sudo ln -sf /usr/local/bin/gbase64    bin/base64
+            run $sudo ln -sf /usr/local/bin/gunlink    bin/unlink
+            run $sudo ln -sf /usr/local/bin/ginstall   bin/install
+            run $sudo ln -sf /usr/local/bin/grealpath  bin/realpath
+            run $sudo ln -sf /usr/local/bin/gsha256sum bin/sha256sum
+    esac
+}
+
+__setup_openbsd() {
+    if [ -z "$sudo" ] ; then
+        printf 'http://ftp.eu.openbsd.org/pub/OpenBSD\n' > /etc/installurl
+    else
+        sudo sh -c 'printf "http://ftp.eu.openbsd.org/pub/OpenBSD\n" > /etc/installurl'
+    fi
+
+    run $sudo pkg_add coreutils findutils gsed gmake libarchive
+
+    run $sudo ln -sf /usr/local/bin/gln        bin/ln
+    run $sudo ln -sf /usr/local/bin/gsed       bin/sed
+    run $sudo ln -sf /usr/local/bin/gmake      bin/make
+    run $sudo ln -sf /usr/local/bin/gfind      bin/find
     run $sudo ln -sf /usr/local/bin/gstat      bin/stat
     run $sudo ln -sf /usr/local/bin/gdate      bin/date
     run $sudo ln -sf /usr/local/bin/ghead      bin/head
@@ -56,29 +114,48 @@ __setup_openbsd() {
 }
 
 __setup_netbsd() {
-    run $sudo pkgin -y update
-    run $sudo pkgin -y install curl coreutils findutils gsed gmake bsdtar
+    NETBSD_VERSION="$(uname -r)"
 
-    run $sudo ln -sf /usr/pkg/bin/gln        bin/ln
-    run $sudo ln -sf /usr/pkg/bin/gsed       bin/sed
-    run $sudo ln -sf /usr/pkg/bin/gfind      bin/find
-    run $sudo ln -sf /usr/pkg/bin/gmake      bin/make
-    run $sudo ln -sf /usr/pkg/bin/gstat      bin/stat
-    run $sudo ln -sf /usr/pkg/bin/gdate      bin/date
-    run $sudo ln -sf /usr/pkg/bin/ghead      bin/head
-    run $sudo ln -sf /usr/pkg/bin/gnproc     bin/nproc
-    run $sudo ln -sf /usr/pkg/bin/gbase64    bin/base64
-    run $sudo ln -sf /usr/pkg/bin/gunlink    bin/unlink
-    run $sudo ln -sf /usr/pkg/bin/ginstall   bin/install
-    run $sudo ln -sf /usr/pkg/bin/grealpath  bin/realpath
-    run $sudo ln -sf /usr/pkg/bin/gsha256sum bin/sha256sum
+    case $NETBSD_VERSION in
+        10.0)
+            for x in 'grep-3.12' 'gsed-4.9' 'gmake-4.4.1' 'coreutils-9.4' 'findutils-4.9.0'
+            do
+                f="$x-netbsd-10.0-amd64.release.tar.xz"
+                run curl -LO "https://github.com/leleliu008/uppm-package-repository-netbsd-10.0-amd64/releases/download/2025.07.25/$f"
+                run bsdtar xf "$f" --strip-components=1
+            done
+            ;;
+        9.*)
+            for x in 'grep-3.12' 'gsed-4.9' 'gmake-4.4.1' 'coreutils-9.4' 'findutils-4.9.0'
+            do
+                f="$x-netbsd-9.2-amd64.release.tar.xz"
+                run curl -LO "https://github.com/leleliu008/uppm-package-repository-netbsd-9.2-amd64/releases/download/2025.07.23/$f"
+                run bsdtar xf "$f" --strip-components=1
+            done
+            ;;
+        *)
+            run $sudo pkgin -y update
+            run $sudo pkgin -y install coreutils findutils gsed gmake bsdtar
+
+            run $sudo ln -sf /usr/pkg/bin/gln        bin/ln
+            run $sudo ln -sf /usr/pkg/bin/gsed       bin/sed
+            run $sudo ln -sf /usr/pkg/bin/gmake      bin/make
+            run $sudo ln -sf /usr/pkg/bin/gfind      bin/find
+            run $sudo ln -sf /usr/pkg/bin/gstat      bin/stat
+            run $sudo ln -sf /usr/pkg/bin/gdate      bin/date
+            run $sudo ln -sf /usr/pkg/bin/ghead      bin/head
+            run $sudo ln -sf /usr/pkg/bin/gnproc     bin/nproc
+            run $sudo ln -sf /usr/pkg/bin/gbase64    bin/base64
+            run $sudo ln -sf /usr/pkg/bin/gunlink    bin/unlink
+            run $sudo ln -sf /usr/pkg/bin/ginstall   bin/install
+            run $sudo ln -sf /usr/pkg/bin/grealpath  bin/realpath
+            run $sudo ln -sf /usr/pkg/bin/gsha256sum bin/sha256sum
+            ;;
+    esac
 }
 
 __setup_macos() {
-    run brew install coreutils findutils gnu-sed make
-
-    run ln -sf `command -v gsed`       bin/sed
-    run ln -sf `command -v gfind`      bin/find
+    run brew install coreutils findutils grep gnu-sed make
 }
 
 __setup_linux() {
@@ -87,18 +164,19 @@ __setup_linux() {
     case $ID in
         ubuntu)
             run $sudo apt-get -y update
-            run $sudo apt-get -y install curl sed vim findutils libarchive-tools make g++ patchelf
+            run $sudo apt-get -y install curl sed vim coreutils findutils patchelf libarchive-tools make gcc
             run $sudo ln -sf /usr/bin/make bin/gmake
             run $sudo ln -sf /usr/bin/sed  bin/gsed
             ;;
         alpine)
             run $sudo apk update
-            run $sudo apk add curl sed vim coreutils findutils libarchive-tools make g++ libc-dev linux-headers patchelf
-            run $sudo ln -sf /usr/bin/realpath bin/realpath
+            run $sudo apk add sed vim coreutils findutils patchelf libarchive-tools make gcc libc-dev linux-headers
             run $sudo ln -sf /usr/bin/make bin/gmake
             run $sudo ln -sf     /bin/sed  bin/gsed
     esac
 }
+
+######################################################
 
 unset IFS
 

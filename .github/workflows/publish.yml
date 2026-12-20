@@ -23,7 +23,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
 
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v6
 
       - id:  check-if-build
         run: |
@@ -59,7 +59,9 @@ jobs:
 
 
   dragonflybsd:
+
     needs: check
+
     if: needs.check.outputs.if-new-release == 'yes'
 
     runs-on: ubuntu-latest
@@ -70,7 +72,11 @@ jobs:
         target-version: ['6.4']
 
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v6
+
+      - run: curl -LO https://github.com/leleliu008/uppm-package-repository-dragonflybsd-6.4-x86_64/releases/download/2023.12.04/curl-8.3.0-dragonflybsd-6.4-x86_64.tar.xz
+      - run: tar xvf curl-8.3.0-dragonflybsd-6.4-x86_64.tar.xz --strip-components=1
+      - run: rm -rf include/ lib/ share/
 
       - uses: vmactions/dragonflybsd-vm@v1
         with:
@@ -78,7 +84,9 @@ jobs:
           usesh: true
           sync: rsync
           copyback: true
-          run: ./bundle.sh ${{ needs.check.outputs.release-version }} dragonflybsd-${{ matrix.target-version }}-x86_64
+          run: |
+            export PATH="$PWD/bin:$PATH"
+            ./bundle.sh ${{ needs.check.outputs.release-version }} dragonflybsd-${{ matrix.target-version }}-x86_64
 
       - uses: actions/upload-artifact@v6
         with:
@@ -87,7 +95,9 @@ jobs:
 
 
   midnightbsd:
+
     needs: check
+
     if: needs.check.outputs.if-new-release == 'yes'
 
     runs-on: ubuntu-latest
@@ -98,7 +108,7 @@ jobs:
         version: ['4.0']
 
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v6
 
       - uses: cross-platform-actions/action@master
         with:
@@ -114,7 +124,9 @@ jobs:
 
 
   freebsd:
+
     needs: check
+
     if: needs.check.outputs.if-new-release == 'yes'
 
     runs-on: ubuntu-latest
@@ -122,10 +134,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target-version: ['15.1', '15.0', '14.4', '14.3', '14.2', '14.1', '14.0', '13.5', '13.4', '13.3', '13.2']
+        target-version: ['15.1', '15.0', '14.5', '14.4', '14.3', '14.2', '14.1', '14.0', '13.5', '13.4', '13.3', '13.2']
 
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v6
 
       - uses: cross-platform-actions/action@master
         with:
@@ -134,14 +146,16 @@ jobs:
           shell: bash
           run: ./bundle.sh ${{ needs.check.outputs.release-version }} freebsd-${{ matrix.target-version }}-amd64
 
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v6
         with:
           name: python-${{ needs.check.outputs.release-version }}-freebsd-${{ matrix.target-version }}-amd64.tar.xz
           path: python-${{ needs.check.outputs.release-version }}-freebsd-${{ matrix.target-version }}-amd64.tar.xz
 
 
   openbsd:
+
     needs: check
+
     if: needs.check.outputs.if-new-release == 'yes'
 
     runs-on: ubuntu-latest
@@ -149,10 +163,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target-version: ['7.9', '7.8', '7.7', '7.6']
+        target-version: ['8.0', '7.9', '7.8', '7.7', '7.6', '7.5', '7.4', '7.3', '7.2']
 
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v6
 
       - uses: cross-platform-actions/action@master
         with:
@@ -168,7 +182,9 @@ jobs:
 
 
   netbsd:
+
     needs: check
+
     if: needs.check.outputs.if-new-release == 'yes'
 
     runs-on: ubuntu-latest
@@ -176,12 +192,24 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target-version: ['11.0', '10.1', '10.0', '9.4', '9.3', '9.2']
+        target-version: ['11.1', '11.0', '10.2', '10.1', '10.0', '9.4', '9.3', '9.2']
 
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v6
 
       - run: curl -LO https://curl.se/ca/cacert.pem
+
+      - run: |
+          case ${{ matrix.target-version }} in
+          10.0)
+              curl -LO https://github.com/leleliu008/uppm-package-repository-netbsd-10.0-amd64/releases/download/2025.07.25/bsdtar-3.8.1-netbsd-10.0-amd64.release.tar.xz
+              tar vxf bsdtar-3.8.1-netbsd-10.0-amd64.release.tar.xz --strip-components=1
+              ;;
+            9.*)
+              curl -LO https://github.com/leleliu008/uppm-package-repository-netbsd-9.2-amd64/releases/download/2025.07.23/bsdtar-3.8.1-netbsd-9.2-amd64.release.tar.xz
+              tar vxf bsdtar-3.8.1-netbsd-9.2-amd64.release.tar.xz --strip-components=1
+              ;;
+          esac
 
       - uses: cross-platform-actions/action@master
         with:
@@ -196,8 +224,10 @@ jobs:
           path: python-${{ needs.check.outputs.release-version }}-netbsd-${{ matrix.target-version }}-amd64.tar.xz
 
 
-  macos-arm64:
+  macos:
+
     needs: check
+
     if: needs.check.outputs.if-new-release == 'yes'
 
     runs-on: macos-26
@@ -206,74 +236,43 @@ jobs:
       fail-fast: false
       matrix:
         target-version: ['10.15', '11.0', '12.0', '13.0', '14.0', '15.0', '26.0']
+        target-arch: [arm64, x86_64]
 
     env:
       MACOSX_DEPLOYMENT_TARGET: ${{ matrix.target-version }}
 
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v6
 
-      - run: ./bundle.sh ${{ needs.check.outputs.release-version }} macos-${{ matrix.target-version }}-arm64
-
-      - uses: actions/upload-artifact@v6
-        with:
-          name: python-${{ needs.check.outputs.release-version }}-macos-${{ matrix.target-version }}-arm64.tar.xz
-          path: python-${{ needs.check.outputs.release-version }}-macos-${{ matrix.target-version }}-arm64.tar.xz
-
-
-  macos-x86_64:
-    needs: check
-    if: needs.check.outputs.if-new-release == 'yes'
-
-    runs-on: macos-26
-
-    strategy:
-      fail-fast: false
-      matrix:
-        target-version: ['10.15', '11.0', '12.0', '13.0', '14.0', '15.0', '26.0']
-
-    env:
-      MACOSX_DEPLOYMENT_TARGET: ${{ matrix.target-version }}
-
-    steps:
-      - uses: actions/checkout@v5
-
-      - run: ./bundle.sh ${{ needs.check.outputs.release-version }} macos-${{ matrix.target-version }}-x86_64
+      - run: ./bundle.sh ${{ needs.check.outputs.release-version }} macos-${{ matrix.target-version }}-${{ matrix.target-arch }}
 
       - uses: actions/upload-artifact@v6
         with:
-          name: python-${{ needs.check.outputs.release-version }}-macos-${{ matrix.target-version }}-x86_64.tar.xz
-          path: python-${{ needs.check.outputs.release-version }}-macos-${{ matrix.target-version }}-x86_64.tar.xz
-
-
-  linux-x86_64:
-    needs: check
-    if: needs.check.outputs.if-new-release == 'yes'
-
-    runs-on: ubuntu-latest
-
-    steps:
-      - uses: actions/checkout@v5
-
-      - run: ./bundle.sh ${{ needs.check.outputs.release-version }} linux-any-x86_64
-
-      - uses: actions/upload-artifact@v6
-        with:
-          name: python-${{ needs.check.outputs.release-version }}-linux-any-x86_64.tar.xz
-          path: python-${{ needs.check.outputs.release-version }}-linux-any-x86_64.tar.xz
+          name: python-${{ needs.check.outputs.release-version }}-macos-${{ matrix.target-version }}-${{ matrix.target-arch }}.tar.xz
+          path: python-${{ needs.check.outputs.release-version }}-macos-${{ matrix.target-version }}-${{ matrix.target-arch }}.tar.xz
 
 
   linux-loongarch64:
+
     needs: check
+
     if: needs.check.outputs.if-new-release == 'yes'
 
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v6
 
       - run: curl -LO https://raw.githubusercontent.com/alpinelinux/alpine-chroot-install/master/alpine-chroot-install
       - run: chmod +x alpine-chroot-install
+
+      - run: |
+          sed -i -e '/APK_TOOLS_URI:=/c APK_TOOLS_URI=https://gitlab.alpinelinux.org/api/v4/projects/5/packages/generic/v3.0.7/x86_64/apk.static' \
+                 -e '/APK_TOOLS_SHA256:=/c APK_TOOLS_SHA256=c07bf5356eacc9dd7a8c56bc537f46702f007170287403299d52a04264e74b3c' \
+                 -e 's|qemu-user-static|qemu-user-binfmt|' \
+                 -e 's|qemu_arch-static|qemu_arch|' \
+                 alpine-chroot-install
+
       - run: sudo ./alpine-chroot-install -d /alpine -a loongarch64
       - run: /alpine/enter-chroot /bin/sh bundle.sh ${{ needs.check.outputs.release-version }} linux-any-loongarch64
 
@@ -284,7 +283,9 @@ jobs:
 
 
   linux-other:
+
     needs: check
+
     if: needs.check.outputs.if-new-release == 'yes'
 
     runs-on: ubuntu-latest
@@ -292,54 +293,54 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target-arch: [aarch64, ppc64le, riscv64, s390x, armhf]
+        target-arch: [x86_64, aarch64, ppc64le, riscv64, s390x, armhf]
 
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v6
 
-      - run: |
+      - id: arch
+        run: |
           case ${{ matrix.target-arch }} in
             x86_64)  X=amd64 ;;
             aarch64) X=arm64 ;;
             ppc64le) X=ppc64el ;;
             *)       X=${{ matrix.target-arch }}
           esac
-          set -ex
-          curl -LO https://cdimage.ubuntu.com/ubuntu-base/releases/24.04/release/ubuntu-base-24.04.4-base-$X.tar.gz
+          printf 'ARCH=%s\n' "$X" >> "$GITHUB_OUTPUT"
+
+      - run: curl -LO https://cdimage.ubuntu.com/ubuntu-base/releases/24.04/release/ubuntu-base-24.04.4-base-${{ steps.arch.outputs.ARCH }}.tar.gz
 
       - run: install -d ubuntu-rootfs
-      - run: tar xf ubuntu-base-24.04.4-base-*.tar.gz -C ubuntu-rootfs
+      - run: tar xf ubuntu-base-*.tar.gz -C ubuntu-rootfs
+      - run: rm ubuntu-base-*.tar.gz
 
+      - run: cp *.* ubuntu-rootfs/
       - run: cp -p /etc/resolv.conf ubuntu-rootfs/etc/
-      - run: cp *.sh ubuntu-rootfs/
 
+      - run: sudo mount -o bind  /dev ubuntu-rootfs/dev
       - run: sudo mount -t proc  none ubuntu-rootfs/proc
       - run: sudo mount -t sysfs none ubuntu-rootfs/sys
       - run: sudo mount -t tmpfs none ubuntu-rootfs/tmp
 
-      - run: sudo mount --rbind    /dev ubuntu-rootfs/dev
-      - run: sudo mount --make-rprivate ubuntu-rootfs/dev
-
       - run: sudo apt-get -y update
-      - run: sudo apt-get -y install qemu-user-static binfmt-support
+      - run: sudo apt-get -y install qemu-user-binfmt
 
-      - run: update-binfmts --enable
+      - run: sudo install -g `id -g` -o `id -u` /usr/bin/qemu-${{ matrix.target-arch }} ubuntu-rootfs/
 
-      - run: sudo install -g `id -g` -o `id -u` /usr/bin/qemu-${{ matrix.target-arch }}-static ubuntu-rootfs/
-
-      - run: sudo chroot ubuntu-rootfs /qemu-${{ matrix.target-arch }}-static /bin/sh bundle.sh ${{ needs.check.outputs.release-version }} linux-any-${{ matrix.target-arch }}
+      - run: sudo chroot ubuntu-rootfs /qemu-${{ matrix.target-arch }} /bin/sh bundle.sh ${{ needs.check.outputs.release-version }} linux-any-${{ matrix.target-arch }}
 
       - run: mv ubuntu-rootfs/python-${{ needs.check.outputs.release-version }}-linux-any-${{ matrix.target-arch }}.tar.xz .
 
       - uses: actions/upload-artifact@v6
         with:
           name: python-${{ needs.check.outputs.release-version }}-linux-any-${{ matrix.target-arch }}.tar.xz
-          path: python-${{ needs.check.outputs.release-version }}-linux-any-*.tar.xz
-
+          path: python-${{ needs.check.outputs.release-version }}-linux-any-${{ matrix.target-arch }}.tar.xz
 
 
   publish:
-    needs: [check, dragonflybsd, midnightbsd, freebsd, openbsd, netbsd, macos-arm64, macos-x86_64, linux-loongarch64, linux-x86_64, linux-other]
+
+    needs: [check, dragonflybsd, midnightbsd, freebsd, openbsd, netbsd, macos, linux-loongarch64, linux-other]
+
     if: needs.check.outputs.if-new-release == 'yes'
 
     runs-on: ubuntu-latest
@@ -348,7 +349,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
 
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v6
 
       - uses: actions/download-artifact@v8
         with:
