@@ -448,8 +448,8 @@ package_info_libedit() {
 }
 
 package_info_libuuid() {
-    PACKAGE_SRC_URL='https://mirrors.edge.kernel.org/pub/linux/utils/util-linux/v2.42/util-linux-2.42.2.tar.xz'
-    PACKAGE_SRC_SHA='03a05d3adf9602ef128f2da05b84b3205ce60c351e5737c0370f74000679ce8a'
+    PACKAGE_SRC_URL='https://mirrors.edge.kernel.org/pub/linux/utils/util-linux/v2.42/util-linux-2.42.4.tar.xz'
+    PACKAGE_SRC_SHA='fbd62a100ab7bb8746ba0661255c3c48185b1e9021507c624da01fbc696330ec'
     PACKAGE_DEP_AUX='automake libtool'
     PACKAGE_INSTALL='configure \
         --without-python \
@@ -467,14 +467,6 @@ package_info_libuuid() {
         --disable-runuser \
         --disable-makeinstall-chown \
         --disable-makeinstall-setuid'
-
-    if [ "$NATIVE_PLATFORM_TYPE" = darwin ] ; then
-        PACKAGE_DOPATCH='
-        __fetch "https://github.com/util-linux/util-linux/commit/9445f477cfcfb3615ffde8f93b1b98c809ee4eca.patch?full_index=1" patch.diff
-        patch -p1 < patch.diff
-        '
-    fi
-
     PACKAGE_DOTWEAK='run ln -s uuid/uuid.h include/uuid.h'
 }
 
