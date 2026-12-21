@@ -226,6 +226,65 @@ wfetch() {
     fi
 }
 
+__fetch() {
+    case $FETCH_TOOL in
+        curl)
+            FETCH_ARGS="-o $2 --fail --retry 20 --retry-delay 30 --location"
+            ;;
+        wget)
+            FETCH_ARGS="-O $2 --timeout=60"
+            ;;
+        axel)
+            FETCH_ARGS="-o $2"
+            ;;
+        aria2c)
+            FETCH_ARGS="-o $2"
+            ;;
+    esac
+
+    if [ -n "$URLMAP" ] ; then
+        FETCH_URL="$("$URLMAP" "$1")"
+    else
+        FETCH_URL="$1"
+    fi
+
+    run "$FETCH_TOOL" $FETCH_ARGS "$FETCH_URL"
+}
+
+############################################################################
+
+__update_gnu_config() {
+    run cd "$SESSION_DIR"
+
+    if [ -f config.sub ] && [ -f config.guess ] ; then
+        :
+    else
+        for i in sub guess
+        do
+            f="config.$i"
+
+            __fetch "https://raw.githubusercontent.com/leleliu008/gnu-config/refs/heads/master/$f" "$f"
+
+            run chmod +x "$f"
+        done
+    fi
+
+    run cd -
+
+    for item in sub guess
+    do
+        find . -type f -name "config.$item" -exec cp -vf "$SESSION_DIR/config.$item" {} \;
+    done
+}
+
+configure() {
+    __update_gnu_config
+
+    run ./configure "--prefix=$PACKAGE_INSTALL_DIR" "$@"
+    run "$GMAKE" "--jobs=$NJOBS"
+    run "$GMAKE" install
+}
+
 ############################################################################
 
 package_info_libz() {
@@ -241,7 +300,7 @@ package_info_libbz2() {
     for f in blocksort.c huffman.c crctable.c randtable.c compress.c decompress.c bzlib.c
     do
         o="${f%.c}.o"
-        run "$CC" -c "$CFLAGS" "$CPPFLAGS" -D_FILE_OFFSET_BITS=64 -o "$o" "$f"
+        run "$CC" -c $CFLAGS $CPPFLAGS -D_FILE_OFFSET_BITS=64 -o "$o" "$f"
     done
 
     run "$AR" crs libbz2.a *.o
@@ -303,7 +362,7 @@ package_info_libtirpc() {
     PACKAGE_SRC_SHA='9b31370e5a38d3391bf37edfa22498e28fe2142467ae6be7a17c9068ec0bf12f'
     PACKAGE_DEP_LIB='libz'
     PACKAGE_INSTALL='configure --disable-dependency-tracking --enable-static --disable-shared --enable-ipv6 --disable-gssapi'
-    PACKAGE_DOPATCH='wfetch "https://raw.githubusercontent.com/leleliu008/sys-queue.h/v1/sys-queue.h" -o "$AUX_INCLUDE_DIR/sys/queue.h"'
+    PACKAGE_DOPATCH='__fetch "https://raw.githubusercontent.com/leleliu008/sys-queue.h/v1/sys-queue.h" "$AUX_INCLUDE_DIR/sys/queue.h"'
 }
 
 package_info_libnsl() {
@@ -394,7 +453,7 @@ package_info_libuuid() {
 
     if [ "$NATIVE_PLATFORM_KIND" = darwin ] ; then
         PACKAGE_DOPATCH='
-        wfetch 'https://github.com/util-linux/util-linux/commit/9445f477cfcfb3615ffde8f93b1b98c809ee4eca.patch?full_index=1' -o patch.diff
+        __fetch "https://github.com/util-linux/util-linux/commit/9445f477cfcfb3615ffde8f93b1b98c809ee4eca.patch?full_index=1" patch.diff
         patch -p1 < patch.diff
         '
     fi
@@ -403,8 +462,8 @@ package_info_libuuid() {
 }
 
 package_info_perl() {
-    PACKAGE_SRC_URL='https://www.cpan.org/src/5.0/perl-5.42.2.tar.xz'
-    PACKAGE_SRC_SHA='0a585eeb9e363c0f80482ddb3571625250c2c86aeb408853e8ea50805cfb14bb'
+    PACKAGE_SRC_URL='https://www.cpan.org/src/5.0/perl-5.44.0.tar.xz'
+    PACKAGE_SRC_SHA='505cf43912e9480495c344c70260452e32aa2a73c546a026b3f100053b23ce91'
     PACKAGE_INSTALL='run ./Configure "-Dprefix=$PACKAGE_INSTALL_DIR" -Dman1dir=none -Dman3dir=none -des -Dmake=gmake -Duselargefiles -Duseshrplib -Dusethreads -Dusenm=false -Dusedl=true && run "$GMAKE" "--jobs=$BUILD_NJOBS" && run "$GMAKE" install'
 }
 
