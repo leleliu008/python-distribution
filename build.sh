@@ -346,8 +346,8 @@ package_info_libgdbm() {
 }
 
 package_info_libsqlite3() {
-    PACKAGE_SRC_URL='https://sqlite.org/2026/sqlite-autoconf-3510200.tar.gz'
-    PACKAGE_SRC_SHA='fbd89f866b1403bb66a143065440089dd76100f2238314d92274a082d4f2b7bb'
+    PACKAGE_SRC_URL='https://www.sqlite.org/2026/sqlite-autoconf-3550000.tar.gz'
+    PACKAGE_SRC_SHA='1d9c4569215c99f8e8e1c4a8aa405a89105de45bb1ce010a6bfba9dfa74049e8'
     PACKAGE_DEP_LIB='libz'
     PACKAGE_INSTALL='configure --disable-dependency-tracking --enable-static --disable-shared --enable-largefile --disable-editline --disable-readline'
 }
@@ -1218,6 +1218,8 @@ EOF
     do
         export "${TOOL}"
     done
+
+    export LD="$CC"
 
     #########################################################################################
 

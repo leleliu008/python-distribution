@@ -217,9 +217,9 @@ run mv *.sh *.c "$PREFIX/"
 
 run cd "$PREFIX"
 
-run cd lib
-
 ######################################################
+
+run cd lib
 
 LIBPYTHON_FILENAME="libpython$PYTHON_EDITION.a"
 
@@ -233,14 +233,12 @@ gsed -i '1c #!/usr/bin/env python3' "${LIBPYTHON_FILEPATH%/*}/python-config.py"
 
 gsed -i '/^prefix=/c prefix=${pcfiledir}/../..' pkgconfig/*.pc
 
-find -depth -type d -name __pycache__ -exec rm -rfv {} +
+find . -depth -type d -name __pycache__ -exec rm -rfv {} +
 
-######################################################
+#####################################################
+########## change hard links to soft links ##########
 
-run cd -
-run cd bin
-
-######################################################
+run cd ../bin
 
 if [ -f 2to3 ] ; then
     run ln -sf 2to3-$PYTHON_EDITION 2to3
@@ -251,7 +249,7 @@ do
     run ln -sf "${item}${PYTHON_EDITION}" "${item}${PYTHON_EDITION%%.*}"
 done
 
-######################################################
+##############################
 
 for f in *
 do
@@ -269,18 +267,16 @@ do
     fi
 done
 
-######################################################
+##############################
 
-run cd -
+run cd ..
 
-######################################################
+##############################
 
 if [ "$TARGET_PLATFORM_TYPE" = linux ] ; then
-    run cd "$PREFIX"
     run ./linux-portable.sh
-    run cd -
 fi
 
-######################################################
+##############################
 
 run bsdtar cvaf "$PREFIX.tar.xz" "$PREFIX"
