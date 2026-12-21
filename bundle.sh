@@ -198,7 +198,7 @@ export PATH="$PWD/bin:$PATH"
 
 PREFIX="python-$1-$2"
 
-run $sudo install -d -g `id -g` -o `id -u` "$PREFIX"
+run $sudo install -d -g $(id -g) -o $(id -u) "$PREFIX"
 
 [ -f cacert.pem ] && run export SSL_CERT_FILE="$PWD/cacert.pem"
 
@@ -208,11 +208,15 @@ PYTHON_EDITION="${1%.*}"
 
 run ./build.sh install "$PYTHON_EDITION" --prefix="$PREFIX"
 
-run cp *.sh "$PREFIX/"
-
 ######################################################
 
-run cd "$PREFIX/lib"
+run mv *.sh *.c "$PREFIX/"
+
+run cd "$PREFIX"
+
+run cd lib
+
+######################################################
 
 LIBPYTHON_FILENAME="libpython$PYTHON_EDITION.a"
 
@@ -231,7 +235,9 @@ find -depth -type d -name __pycache__ -exec rm -rfv {} +
 ######################################################
 
 run cd -
-run cd "$PREFIX/bin"
+run cd bin
+
+######################################################
 
 if [ -f 2to3 ] ; then
     run ln -sf 2to3-$PYTHON_EDITION 2to3
@@ -241,6 +247,8 @@ for item in idle pip pydoc
 do
     run ln -sf "${item}${PYTHON_EDITION}" "${item}${PYTHON_EDITION%%.*}"
 done
+
+######################################################
 
 for f in *
 do
