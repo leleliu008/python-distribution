@@ -333,8 +333,7 @@ package_info_libzstd() {
 run cd lib
 run "$GMAKE" V=1 clean
 run "$GMAKE" V=1 libzstd.a-mt
-run "$GMAKE" V=1 libzstd.pc
-run "$GMAKE" V=1 install-pc install-static install-includes DESTDIR= PREFIX="$PACKAGE_INSTALL_DIR""$PACKAGE_INSTALL_DIR"'
+run "$GMAKE" V=1 install-static install-includes DESTDIR= PREFIX="$PACKAGE_INSTALL_DIR"'
 }
 
 package_info_libgdbm() {
