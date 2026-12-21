@@ -643,6 +643,18 @@ case $NATIVE_PLATFORM_TYPE in
         unset  LIBNSL_CFLAGS
         unset  LIBNSL_LIBS
         ;;
+    openbsd)
+        export LLVM_AR=/usr/bin/ar
+
+        unset  LIBCRYPT_CFLAGS
+        unset  LIBCRYPT_LIBS
+
+        unset  LIBUUID_CFLAGS
+        unset  LIBUUID_LIBS
+
+        unset  LIBNSL_CFLAGS
+        unset  LIBNSL_LIBS
+        ;;
     *)  unset  LIBCRYPT_CFLAGS
         unset  LIBCRYPT_LIBS
 
@@ -716,7 +728,9 @@ install_the_given_package() {
 
     ##############################
 
-    if [ "$1" != python3 ] ; then
+    if [ "$1" = python3 ] ; then
+        PACKAGE_INSTALL_DIR="$PYTHON_INSTALL_DIR"
+    else
         PACKAGE_INSTALL_DIR="$AUX_INSTALL_DIR"
     fi
 
@@ -806,7 +820,7 @@ EOF
 
     ##############################
 
-    run tree --dirsfirst -L 2 .
+    run tree --dirsfirst -L 3 .
 }
 
 ############################################################################
@@ -1043,6 +1057,8 @@ inspect_install_arguments() {
     : ${DOWNLOAD_DIR:="$HOME/.xbuilder/downloads"}
     : ${PACKAGE_INSTALL_DIR:="$HOME/.xbuilder/installed/python3"}
 
+    PYTHON_INSTALL_DIR="$PACKAGE_INSTALL_DIR"
+
     #########################################################################################
 
     AUX_INSTALL_DIR="$SESSION_DIR/auxroot"
@@ -1098,9 +1114,10 @@ inspect_install_arguments() {
     unset LD_ARGS
     unset SYSROOT
 
+    unset LD
+
     if [ "$NATIVE_PLATFORM_TYPE" = darwin ] ; then
         [ -z "$CC"      ] &&      CC="$(xcrun --sdk macosx --find clang)"
-        [ -z "$LD"      ] &&      LD="$(xcrun --sdk macosx --find ld)"
         [ -z "$AR"      ] &&      AR="$(xcrun --sdk macosx --find ar)"
         [ -z "$RANLIB"  ] &&  RANLIB="$(xcrun --sdk macosx --find ranlib)"
         [ -z "$SYSROOT" ] && SYSROOT="$(xcrun --sdk macosx --show-sdk-path)"
@@ -1123,10 +1140,6 @@ EOF
     else
         [ -z "$CC" ] && {
              CC="$(command -v clang || command -v gcc || command -v cc)" || abort 1 'C Compiler not found.'
-        }
-
-        [ -z "$LD" ] && {
-            LD="$(command -v ld)" || abort 1 'command not found: ld'
         }
 
         [ -z "$AR" ] && {
@@ -1173,6 +1186,7 @@ EOF
     case $NATIVE_PLATFORM_TYPE in
          netbsd) LD_ARGS="$LD_ARGS -lpthread" ;;
         openbsd) LD_ARGS="$LD_ARGS -lpthread" ;;
+        freebsd) LD_ARGS="$LD_ARGS -lrt" ;;
     esac
 
     #########################################################################################
@@ -1200,7 +1214,7 @@ EOF
 
     #########################################################################################
 
-    for TOOL in CC CPP AR RANLIB LD CFLAGS CPPFLAGS LDFLAGS
+    for TOOL in CC CPP AR RANLIB CFLAGS CPPFLAGS LDFLAGS
     do
         export "${TOOL}"
     done
