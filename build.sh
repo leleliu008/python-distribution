@@ -290,7 +290,7 @@ configure() {
         eval "$PACKAGE_CONFIGURED"
     fi
 
-    run "$GMAKE" "--jobs=$NJOBS"
+    run "$GMAKE" "--jobs=$BUILD_NJOBS"
     run "$GMAKE" install
 }
 
