@@ -178,11 +178,18 @@ __setup_linux() {
 
 ######################################################
 
+export LANG='en_US.UTF-8'
+export GITHUB_ACTIONS='true'
+
+############################
+
 unset IFS
 
 unset sudo
 
 [ "$(id -u)" -eq 0 ] || sudo=sudo
+
+############################
 
 TARGET_PLATFORM_TYPE="${2%%-*}"
 
@@ -199,8 +206,6 @@ __setup_$TARGET_PLATFORM_TYPE
 PREFIX="python-$1-$2"
 
 run $sudo install -d -g $(id -g) -o $(id -u) "$PREFIX"
-
-######################################################
 
 PYTHON_EDITION="${1%.*}"
 

@@ -463,7 +463,7 @@ package_info_libuuid() {
         --disable-makeinstall-chown \
         --disable-makeinstall-setuid'
 
-    if [ "$NATIVE_PLATFORM_KIND" = darwin ] ; then
+    if [ "$NATIVE_PLATFORM_TYPE" = darwin ] ; then
         PACKAGE_DOPATCH='
         __fetch "https://github.com/util-linux/util-linux/commit/9445f477cfcfb3615ffde8f93b1b98c809ee4eca.patch?full_index=1" patch.diff
         patch -p1 < patch.diff
@@ -549,7 +549,7 @@ package_info_python3() {
 
     PACKAGE_DEP_LIB='libz libbz2 liblzma libgdbm libexpat libsqlite3 libffi libopenssl'
 
-    case $NATIVE_PLATFORM_KIND in
+    case $NATIVE_PLATFORM_TYPE in
         darwin) PACKAGE_DEP_LIB="$PACKAGE_DEP_LIB libuuid libedit" ;;
          linux) PACKAGE_DEP_LIB="$PACKAGE_DEP_LIB libuuid libnsl libxcrypt libedit" ;;
              *) PACKAGE_DEP_LIB="$PACKAGE_DEP_LIB libedit" ;;
@@ -577,7 +577,7 @@ export LIBLZMA_LIBS="-L$AUX_LIBRARY_DIR -llzma"
 export LIBSQLITE3_CFLAGS="-I$AUX_INCLUDE_DIR"
 export LIBSQLITE3_LIBS="-L$AUX_LIBRARY_DIR -lsqlite3"
 
-case $NATIVE_PLATFORM_KIND in
+case $NATIVE_PLATFORM_TYPE in
     darwin)
         export LIBUUID_CFLAGS="-I$AUX_INCLUDE_DIR"
         export LIBUUID_LIBS="-L$AUX_LIBRARY_DIR -luuid"
@@ -672,7 +672,7 @@ gsed -i -e "s|#@MODULE_.*_TRUE@||" -e "/^_testinternalcapi/d" -e "/^_dbm/s|$| -D
 
 run cp Modules/Setup.stdlib Modules/Setup.local
 
-case $NATIVE_PLATFORM_KIND in
+case $NATIVE_PLATFORM_TYPE in
     linux) gsed -i "/^_locale/s|$| -lintl -liconv|" Modules/Setup.bootstrap
 esac
 '
@@ -1041,7 +1041,7 @@ inspect_install_arguments() {
 
     #########################################################################################
 
-    NATIVE_PLATFORM_KIND="$(uname -s | tr A-Z a-z)"
+    NATIVE_PLATFORM_TYPE="$(uname -s | tr A-Z a-z)"
     NATIVE_PLATFORM_ARCH="$(uname -m)"
 
     #########################################################################################
