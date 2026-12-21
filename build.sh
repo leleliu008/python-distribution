@@ -281,6 +281,11 @@ configure() {
     __update_gnu_config
 
     run ./configure "--prefix=$PACKAGE_INSTALL_DIR" "$@"
+
+    if [ -n  "$PACKAGE_CONFIGURED" ] ; then
+        eval "$PACKAGE_CONFIGURED"
+    fi
+
     run "$GMAKE" "--jobs=$NJOBS"
     run "$GMAKE" install
 }
