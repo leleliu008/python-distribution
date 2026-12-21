@@ -29,20 +29,8 @@ COLOR_BLUE='\033[0;94m'
 COLOR_PURPLE='\033[0;35m'
 COLOR_OFF='\033[0m'
 
-echo() {
-    printf '%b\n' "$*"
-}
-
 note() {
     printf '%b\n' "🔔  ${COLOR_YELLOW}$*${COLOR_OFF}" >&2
-}
-
-warn() {
-    printf '%b\n' "⚠️   ${COLOR_YELLOW}$*${COLOR_OFF}" >&2
-}
-
-success() {
-    printf '%b\n' "✅  ${COLOR_GREEN}$*${COLOR_OFF}" >&2
 }
 
 abort() {
@@ -338,6 +326,16 @@ package_info_liblzma() {
     PACKAGE_INSTALL='configure --disable-dependency-tracking --enable-static --disable-shared --disable-nls --enable-largefile --disable-xz --disable-xzdec --disable-lzmadec --disable-lzmainfo --disable-lzma-links --disable-scripts --disable-doc'
 }
 
+package_info_libzstd() {
+    PACKAGE_SRC_URL='https://github.com/meta/zstd/archive/refs/tags/v1.6.0.tar.gz'
+    PACKAGE_SRC_SHA='289bb207935e5b4f241239f9832e665fa6b9636c3f87f479e125371e13842b8e'
+    PACKAGE_INSTALL='
+run "$GMAKE" V=1 clean
+run "$GMAKE" V=1 libzstd.a-mt
+run "$GMAKE" V=1 libzstd.pc
+run "$GMAKE" V=1 install-pc install-static install-includes DESTDIR= PREFIX="$PACKAGE_INSTALL_DIR""$PACKAGE_INSTALL_DIR"'
+}
+
 package_info_libgdbm() {
     PACKAGE_SRC_URL='https://ftp.gnu.org/gnu/gdbm/gdbm-1.26.tar.gz'
     PACKAGE_SRC_SHA='6a24504a14de4a744103dcb936be976df6fbe88ccff26065e54c1c47946f4a5e'
@@ -394,7 +392,14 @@ package_info_libopenssl() {
     PACKAGE_SRC_URL='https://github.com/openssl/openssl/releases/download/openssl-3.5.9/openssl-3.5.9.tar.gz'
     PACKAGE_SRC_SHA='603f5602e2eef00d77fbd429d34dcd5822bb301757a1bc9cdb24c670f1eb859a'
     PACKAGE_DEP_AUX='perl'
-    PACKAGE_INSTALL='run ./config "--prefix=$PACKAGE_INSTALL_DIR" no-shared no-tests no-ssl3 no-ssl3-method no-zlib --libdir=lib --openssldir=etc/ssl && run "$GMAKE" build_libs "--jobs=$BUILD_NJOBS" && run "$GMAKE" install_dev'
+    PACKAGE_INSTALL='
+if [ "$NATIVE_PLATFORM_ARCH" = armv7l ] ; then
+    gsed -i "s|armv7-a|armv7-a+fp|g" util/perl/OpenSSL/config.pm
+fi
+run ./config "--prefix=$PACKAGE_INSTALL_DIR" no-shared no-tests no-ssl3 no-ssl3-method no-zlib --libdir=lib --openssldir=/etc/ssl
+run perl configdata.pm --dump
+run "$GMAKE" build_libs "--jobs=$BUILD_NJOBS"
+run "$GMAKE" install_dev'
     # https://github.com/openssl/openssl/blob/master/INSTALL.md
 }
 
@@ -480,8 +485,11 @@ run "$GMAKE" install PREFIX="$PACKAGE_INSTALL_DIR" MANDIR="$PACKAGE_INSTALL_DIR/
 }
 
 package_info_perl() {
-    PACKAGE_SRC_URL='https://www.cpan.org/src/5.0/perl-5.44.0.tar.xz'
-    PACKAGE_SRC_SHA='505cf43912e9480495c344c70260452e32aa2a73c546a026b3f100053b23ce91'
+    PACKAGE_SRC_URL='https://www.cpan.org/src/5.0/perl-5.42.2.tar.xz'
+    PACKAGE_SRC_SHA='0a585eeb9e363c0f80482ddb3571625250c2c86aeb408853e8ea50805cfb14bb'
+
+    #PACKAGE_SRC_URL='https://www.cpan.org/src/5.0/perl-5.44.0.tar.xz'
+    #PACKAGE_SRC_SHA='505cf43912e9480495c344c70260452e32aa2a73c546a026b3f100053b23ce91'
     PACKAGE_INSTALL='run ./Configure "-Dprefix=$PACKAGE_INSTALL_DIR" -Dman1dir=none -Dman3dir=none -des -Dmake=gmake -Duselargefiles -Duseshrplib -Dusethreads -Dusenm=false -Dusedl=true && run "$GMAKE" "--jobs=$BUILD_NJOBS" && run "$GMAKE" install'
 }
 
@@ -557,12 +565,11 @@ package_info_python3() {
         *)  abort 1 "unsupported python edition: $PYTHON_EDITION"
     esac
 
-    PACKAGE_DEP_LIB='libz libbz2 liblzma libgdbm libexpat libsqlite3 libffi libopenssl'
+    PACKAGE_DEP_LIB='libz libbz2 liblzma libzstd libgdbm libedit libexpat libsqlite3 libffi libopenssl'
 
     case $NATIVE_PLATFORM_TYPE in
-        darwin) PACKAGE_DEP_LIB="$PACKAGE_DEP_LIB libuuid libedit" ;;
-         linux) PACKAGE_DEP_LIB="$PACKAGE_DEP_LIB libuuid libnsl libxcrypt libedit" ;;
-             *) PACKAGE_DEP_LIB="$PACKAGE_DEP_LIB libedit" ;;
+        darwin) PACKAGE_DEP_LIB="$PACKAGE_DEP_LIB libuuid" ;;
+         linux) PACKAGE_DEP_LIB="$PACKAGE_DEP_LIB libuuid libnsl libxcrypt" ;;
     esac
 
     PACKAGE_INSTALL='configure --with-system-expat --with-system-ffi --with-readline=editline --with-openssl=$PACKAGE_INSTALL_DIR --with-ensurepip=yes --with-lto --enable-ipv6 --enable-static --disable-shared --enable-largefile --disable-option-checking --disable-nls --disable-debug --enable-loadable-sqlite-extensions --disable-profiling py_cv_module__tkinter=disabled'
@@ -583,6 +590,9 @@ export BZIP2_LIBS="-L$AUX_LIBRARY_DIR -lbz2"
 
 export LIBLZMA_CFLAGS="-I$AUX_INCLUDE_DIR"
 export LIBLZMA_LIBS="-L$AUX_LIBRARY_DIR -llzma"
+
+export LIBZSTD_CFLAGS="-I$AUX_INCLUDE_DIR"
+export LIBZSTD_LIBS="-L$AUX_LIBRARY_DIR -llzma -lpthread"
 
 export LIBSQLITE3_CFLAGS="-I$AUX_INCLUDE_DIR"
 export LIBSQLITE3_LIBS="-L$AUX_LIBRARY_DIR -lsqlite3"
