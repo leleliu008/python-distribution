@@ -330,6 +330,10 @@ package_info_libzstd() {
     PACKAGE_SRC_URL='https://github.com/meta/zstd/archive/refs/tags/v1.6.0.tar.gz'
     PACKAGE_SRC_SHA='289bb207935e5b4f241239f9832e665fa6b9636c3f87f479e125371e13842b8e'
     PACKAGE_INSTALL='
+if [ "$NATIVE_PLATFORM_TYPE" = midnightbsd ] ; then
+    export INSTALL_OS_LIST=MidnightBSD
+fi
+
 run cd lib
 run "$GMAKE" V=1 clean
 run "$GMAKE" V=1 libzstd.a-mt
@@ -700,7 +704,10 @@ unset TCLTK_LIBS
 unset X11_CFLAGS
 unset X11_LIBS
 
-export LIBS=-lm'
+export LIBS=-lm
+
+gsed -i "s|-lgdbm_compat|-lgdbm_compat -lgdbm|" configure
+'
 
     PACKAGE_CONFIGURED='
 if [ -f     config.log ] ; then
