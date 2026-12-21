@@ -145,7 +145,7 @@ wfetch() {
 
     unset FETCH_ARGS
 
-    case "${FETCH_TOOL##*/}" in
+    case $FETCH_TOOL_NAME in
         curl)
             FETCH_ARGS="-o $FETCH_BUFFER_FILENAME --fail --retry 20 --retry-delay 30 --location"
             ;;
@@ -210,7 +210,7 @@ wfetch() {
                 ;;
         esac
 
-        run "$FETCH_TOOL" $FETCH_ARGS "$FETCH_URL" && break
+        run "$FETCH_TOOL_PATH" $FETCH_ARGS "$FETCH_URL" && break
     done
 
     ###########################################
@@ -231,7 +231,7 @@ wfetch() {
 __fetch() {
     unset FETCH_ARGS
 
-    case $FETCH_TOOL in
+    case $FETCH_TOOL_NAME in
         curl)
             FETCH_ARGS="-o $2 --fail --retry 20 --retry-delay 30 --location"
             ;;
@@ -252,7 +252,7 @@ __fetch() {
         FETCH_URL="$1"
     fi
 
-    run "$FETCH_TOOL" $FETCH_ARGS "$FETCH_URL"
+    run "$FETCH_TOOL_PATH" $FETCH_ARGS "$FETCH_URL"
 }
 
 ############################################################################
@@ -1062,7 +1062,9 @@ inspect_install_arguments() {
 
     #########################################################################################
 
-    FETCH_TOOL="$(command -v curl || command -v wget || command -v axel || command -v aria2c)" || abort 1 'none of curl, wget, axel, aria2c command was found.'
+    FETCH_TOOL_PATH="$(command -v curl || command -v wget || command -v axel || command -v aria2c)" || abort 1 'none of curl, wget, axel, aria2c command was found.'
+
+    FETCH_TOOL_NAME="${FETCH_TOOL_PATH##*/}"
 
     TAR="$(command -v bsdtar || command -v gtar || command -v tar)" || abort 1 'none of bsdtar, gtar, tar command was found.'
 
