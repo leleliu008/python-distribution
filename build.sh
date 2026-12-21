@@ -470,6 +470,15 @@ package_info_libuuid() {
     PACKAGE_DOTWEAK='run ln -s uuid/uuid.h include/uuid.h'
 }
 
+package_info_tree() {
+    PACKAGE_SRC_URL='https://github.com/Old-Man-Programmer/tree/archive/refs/tags/2.3.2.tar.gz'
+    PACKAGE_SRC_SHA='22cf32e84e3eb508d97a9e991c2c3cc006b9dcf4afed201d96311c5c57d08fcf'
+    PACKAGE_INSTALL='
+run "$GMAKE" clean
+run "$GMAKE"
+run "$GMAKE" install PREFIX="$PACKAGE_INSTALL_DIR" MANDIR="$PACKAGE_INSTALL_DIR/share/man"'
+}
+
 package_info_perl() {
     PACKAGE_SRC_URL='https://www.cpan.org/src/5.0/perl-5.44.0.tar.xz'
     PACKAGE_SRC_SHA='505cf43912e9480495c344c70260452e32aa2a73c546a026b3f100053b23ce91'
@@ -517,29 +526,33 @@ package_info_libxcrypt() {
 
 package_info_python3() {
     case $PYTHON_EDITION in
-        3.9)
-            PACKAGE_SRC_URL='https://www.python.org/ftp/python/3.9.25/Python-3.9.25.tgz'
-            PACKAGE_SRC_SHA='00e07d7c0f2f0cc002432d1ee84d2a40dae404a99303e3f97701c10966c91834'
+        3.15)
+            PACKAGE_SRC_URL='https://www.python.org/ftp/python/3.15.3/Python-3.15.3.tgz'
+            PACKAGE_SRC_SHA='c2ff884704a084b8c9ef7b63f4ab2f1c533901fad36be52cfac6835be8e6baf6'
             ;;
-        3.10)
-            PACKAGE_SRC_URL='https://www.python.org/ftp/python/3.10.21/Python-3.10.21.tgz'
-            PACKAGE_SRC_SHA='f276987f06270ae6c1fb4da620bd105edf78c31368c2f7e85e6c1d51c560b04b'
-            ;;
-        3.11)
-            PACKAGE_SRC_URL='https://www.python.org/ftp/python/3.11.16/Python-3.11.16.tgz'
-            PACKAGE_SRC_SHA='6c0bd76ab0ec7d94ed400b1497f01ac6c7751c8822615ee0855a3eb2d893ea76'
-            ;;
-        3.12)
-            PACKAGE_SRC_URL='https://www.python.org/ftp/python/3.12.14/Python-3.12.14.tgz'
-            PACKAGE_SRC_SHA='6c6df908d2c3fd24e6d76869e92542abd0f33aec9dfc18df8875f89660286d43'
+        3.14)
+            PACKAGE_SRC_URL='https://www.python.org/ftp/python/3.14.11/Python-3.14.11.tgz'
+            PACKAGE_SRC_SHA='f5ef0f2eee3292c1f4bc08318f5325fa1fbb050d1f1182ec44f261492281a1c4'
             ;;
         3.13)
             PACKAGE_SRC_URL='https://www.python.org/ftp/python/3.13.15/Python-3.13.15.tgz'
             PACKAGE_SRC_SHA='c28d9d213c09b5b5ab2c29812950e12f746999e099b82894231be954b26baed9'
             ;;
-        3.14)
-            PACKAGE_SRC_URL='https://www.python.org/ftp/python/3.14.7/Python-3.14.7.tgz'
-            PACKAGE_SRC_SHA='62859805f6fdf25e2bcbf3fa3217801e1996887ca33e6a2af80674bdfa2dbe07'
+        3.12)
+            PACKAGE_SRC_URL='https://www.python.org/ftp/python/3.12.14/Python-3.12.14.tgz'
+            PACKAGE_SRC_SHA='6c6df908d2c3fd24e6d76869e92542abd0f33aec9dfc18df8875f89660286d43'
+            ;;
+        3.11)
+            PACKAGE_SRC_URL='https://www.python.org/ftp/python/3.11.16/Python-3.11.16.tgz'
+            PACKAGE_SRC_SHA='6c0bd76ab0ec7d94ed400b1497f01ac6c7751c8822615ee0855a3eb2d893ea76'
+            ;;
+        3.10)
+            PACKAGE_SRC_URL='https://www.python.org/ftp/python/3.10.21/Python-3.10.21.tgz'
+            PACKAGE_SRC_SHA='f276987f06270ae6c1fb4da620bd105edf78c31368c2f7e85e6c1d51c560b04b'
+            ;;
+        3.9)
+            PACKAGE_SRC_URL='https://www.python.org/ftp/python/3.9.25/Python-3.9.25.tgz'
+            PACKAGE_SRC_SHA='00e07d7c0f2f0cc002432d1ee84d2a40dae404a99303e3f97701c10966c91834'
             ;;
         *)  abort 1 "unsupported python edition: $PYTHON_EDITION"
     esac
@@ -790,6 +803,10 @@ profile: $PROFILE
 ccflags: $CFLAGS
 ldflags: $LDFLAGS
 EOF
+
+    ##############################
+
+    run tree --dirsfirst -L 2 .
 }
 
 ############################################################################
@@ -827,7 +844,7 @@ ${COLOR_GREEN}$ARG0 config${COLOR_OFF}
 ${COLOR_GREEN}$ARG0 install <PYTHON-EDITION> [OPTIONS]${COLOR_OFF}
     Influential environment variables: TAR, GMAKE, CC, CXX, AS, LD, AR, RANLIB, CFLAGS, CXXFLAGS, CPPFLAGS, LDFLAGS
 
-    PYTHON-EDITION: 3.9, 3.10, 3.11, 3.12, 3.13, 3.14
+    PYTHON-EDITION: 3.15, 3.14, 3.13, 3.12, 3.11, 3.10 3.9
 
     OPTIONS:
         ${COLOR_BLUE}--prefix=<DIR>${COLOR_OFF}
@@ -1178,6 +1195,9 @@ EOF
         LDFLAGS="$LD_ARGS $LDFLAGS"
     fi
 
+    CPPFLAGS="-I$AUX_INCLUDE_DIR $CPPFLAGS"
+     LDFLAGS="-L$AUX_LIBRARY_DIR $LDFLAGS"
+
     #########################################################################################
 
     for TOOL in CC CPP AR RANLIB LD CFLAGS CPPFLAGS LDFLAGS
@@ -1226,7 +1246,7 @@ case $1 in
     version)
         shift
 
-        [ -z "$1" ] && abort 1 "$ARG0 version <PYTHON-EDITION>, <PYTHON-EDITION> is unspecified. It can be 3.14, 3.13, 3.12, 3.11, 3.10, 3.9"
+        [ -z "$1" ] && abort 1 "$ARG0 version <PYTHON-EDITION>, <PYTHON-EDITION> is unspecified. It can be 3.15 3.14, 3.13, 3.12, 3.11, 3.10, 3.9"
 
         PYTHON_EDITION="$1"
 
@@ -1242,7 +1262,7 @@ case $1 in
     config)
         shift
 
-        [ -z "$1" ] && abort 1 '$ARG0 config <PYTHON-EDITION>, <PYTHON-EDITION> is unspecified. It can be 3.14, 3.13, 3.12, 3.11, 3.10, 3.9'
+        [ -z "$1" ] && abort 1 '$ARG0 config <PYTHON-EDITION>, <PYTHON-EDITION> is unspecified. It can be 3.15 3.14, 3.13, 3.12, 3.11, 3.10, 3.9'
 
         PYTHON_EDITION="$1"
 
@@ -1253,6 +1273,7 @@ case $1 in
 
         inspect_install_arguments "$@"
 
+        install_the_given_package tree
         install_the_given_package python3
 
         if [ "$KEEP_SESSION_DIR" != 1 ] ; then
