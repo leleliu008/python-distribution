@@ -371,7 +371,10 @@ package_info_libtirpc() {
     PACKAGE_SRC_SHA='9b31370e5a38d3391bf37edfa22498e28fe2142467ae6be7a17c9068ec0bf12f'
     PACKAGE_DEP_LIB='libz'
     PACKAGE_INSTALL='configure --disable-dependency-tracking --enable-static --disable-shared --enable-ipv6 --disable-gssapi'
-    PACKAGE_DOPATCH='__fetch "https://raw.githubusercontent.com/leleliu008/sys-queue.h/v1/sys-queue.h" "$AUX_INCLUDE_DIR/sys/queue.h"'
+    PACKAGE_DOPATCH='
+run install -d "$AUX_INCLUDE_DIR/sys"
+__fetch "https://raw.githubusercontent.com/leleliu008/sys-queue.h/v1/sys-queue.h" "$AUX_INCLUDE_DIR/sys/queue.h"
+'
 }
 
 package_info_libnsl() {

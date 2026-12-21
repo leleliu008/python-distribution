@@ -184,23 +184,21 @@ unset sudo
 
 [ "$(id -u)" -eq 0 ] || sudo=sudo
 
-TARGET_OS_KIND="${2%%-*}"
-
-######################################################
+TARGET_PLATFORM_TYPE="${2%%-*}"
 
 install -d bin/
 
-__setup_$TARGET_OS_KIND
-
 export PATH="$PWD/bin:$PATH"
+
+[ -f cacert.pem ] && run export SSL_CERT_FILE="$PWD/cacert.pem"
+
+__setup_$TARGET_PLATFORM_TYPE
 
 ######################################################
 
 PREFIX="python-$1-$2"
 
 run $sudo install -d -g $(id -g) -o $(id -u) "$PREFIX"
-
-[ -f cacert.pem ] && run export SSL_CERT_FILE="$PWD/cacert.pem"
 
 ######################################################
 
@@ -272,7 +270,7 @@ run cd -
 
 ######################################################
 
-if [ "$TARGET_OS_KIND" = linux ] ; then
+if [ "$TARGET_PLATFORM_TYPE" = linux ] ; then
     run cd "$PREFIX"
     run ./linux-portable.sh
     run cd -
