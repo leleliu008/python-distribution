@@ -1034,6 +1034,10 @@ inspect_install_arguments() {
 
     #########################################################################################
 
+    export PATH="$AUX_INSTALL_DIR/bin:$PATH"
+
+    #########################################################################################
+
     NATIVE_PLATFORM_KIND="$(uname -s | tr A-Z a-z)"
     NATIVE_PLATFORM_ARCH="$(uname -m)"
 
