@@ -595,7 +595,7 @@ export LIBLZMA_CFLAGS="-I$AUX_INCLUDE_DIR"
 export LIBLZMA_LIBS="-L$AUX_LIBRARY_DIR -llzma"
 
 export LIBZSTD_CFLAGS="-I$AUX_INCLUDE_DIR"
-export LIBZSTD_LIBS="-L$AUX_LIBRARY_DIR -llzma -lpthread"
+export LIBZSTD_LIBS="-L$AUX_LIBRARY_DIR -lzstd -lpthread"
 
 export LIBSQLITE3_CFLAGS="-I$AUX_INCLUDE_DIR"
 export LIBSQLITE3_LIBS="-L$AUX_LIBRARY_DIR -lsqlite3"
@@ -703,6 +703,10 @@ unset X11_LIBS
 export LIBS=-lm'
 
     PACKAGE_CONFIGURED='
+if [ -f     config.log ] ; then
+    run cat config.log
+fi
+
 gsed -i -e "s|#@MODULE_.*_TRUE@||" -e "/^_testinternalcapi/d" -e "/^_dbm/s|$| -DUSE_GDBM_COMPAT -lgdbm_compat -lgdbm|" -e "/^_ctypes/s|$| -lffi|" -e "/^readline/s|$| -ledit -lncurses|" Modules/Setup.stdlib
 
 run cp Modules/Setup.stdlib Modules/Setup.local
