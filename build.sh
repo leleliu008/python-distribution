@@ -284,7 +284,12 @@ __update_gnu_config() {
 configure() {
     __update_gnu_config
 
-    run ./configure "--prefix=$PACKAGE_INSTALL_DIR" "$@"
+    run ./configure "--prefix=$PACKAGE_INSTALL_DIR" "$@" || {
+        if [ -f     config.log ] ; then
+            run cat config.log
+        fi
+        exit 1
+    }
 
     if [ -n  "$PACKAGE_CONFIGURED" ] ; then
         eval "$PACKAGE_CONFIGURED"
