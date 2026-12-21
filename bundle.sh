@@ -279,4 +279,6 @@ fi
 
 ##############################
 
+run cd ..
+
 run bsdtar cvaf "$PREFIX.tar.xz" "$PREFIX"
