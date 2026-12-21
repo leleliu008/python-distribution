@@ -330,6 +330,7 @@ package_info_libzstd() {
     PACKAGE_SRC_URL='https://github.com/meta/zstd/archive/refs/tags/v1.6.0.tar.gz'
     PACKAGE_SRC_SHA='289bb207935e5b4f241239f9832e665fa6b9636c3f87f479e125371e13842b8e'
     PACKAGE_INSTALL='
+run cd lib
 run "$GMAKE" V=1 clean
 run "$GMAKE" V=1 libzstd.a-mt
 run "$GMAKE" V=1 libzstd.pc
@@ -490,7 +491,10 @@ package_info_perl() {
 
     #PACKAGE_SRC_URL='https://www.cpan.org/src/5.0/perl-5.44.0.tar.xz'
     #PACKAGE_SRC_SHA='505cf43912e9480495c344c70260452e32aa2a73c546a026b3f100053b23ce91'
-    PACKAGE_INSTALL='run ./Configure "-Dprefix=$PACKAGE_INSTALL_DIR" -Dman1dir=none -Dman3dir=none -des -Dmake=gmake -Duselargefiles -Duseshrplib -Dusethreads -Dusenm=false -Dusedl=true && run "$GMAKE" "--jobs=$BUILD_NJOBS" && run "$GMAKE" install'
+    PACKAGE_INSTALL='
+run ./Configure "-Dprefix=$PACKAGE_INSTALL_DIR" -Dman1dir=none -Dman3dir=none -des -Dmake=gmake -Duselargefiles -Duseshrplib -Dusethreads -Dusenm=false -Dusedl=true
+run "$GMAKE" "--jobs=$BUILD_NJOBS"
+run "$GMAKE" install'
 }
 
 package_info_autoconf() {
