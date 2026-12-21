@@ -143,6 +143,8 @@ wfetch() {
 
     ###########################################
 
+    unset FETCH_ARGS
+
     case "${FETCH_TOOL##*/}" in
         curl)
             FETCH_ARGS="-o $FETCH_BUFFER_FILENAME --fail --retry 20 --retry-delay 30 --location"
@@ -227,6 +229,8 @@ wfetch() {
 }
 
 __fetch() {
+    unset FETCH_ARGS
+
     case $FETCH_TOOL in
         curl)
             FETCH_ARGS="-o $2 --fail --retry 20 --retry-delay 30 --location"
