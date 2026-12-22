@@ -400,7 +400,14 @@ package_info_libopenssl() {
 if [ "$NATIVE_PLATFORM_ARCH" = armv7l ] ; then
     gsed -i "s|armv7-a|armv7-a+fp|g" util/perl/OpenSSL/config.pm
 fi
-run ./config "--prefix=$PACKAGE_INSTALL_DIR" no-shared no-tests no-ssl3 no-ssl3-method no-zlib --libdir=lib --openssldir=/etc/ssl
+
+if [ "$NATIVE_PLATFORM_TYPE" = midnightbsd ] ; then
+    OPENSSL_TARGET=BSD-x86_64
+else
+    OPENSSL_TARGET=
+fi
+
+run ./config "--prefix=$PACKAGE_INSTALL_DIR" no-shared no-tests no-ssl3 no-ssl3-method no-zlib --libdir=lib --openssldir=/etc/ssl $OPENSSL_TARGET
 run perl configdata.pm --dump
 run "$GMAKE" build_libs "--jobs=$BUILD_NJOBS"
 run "$GMAKE" install_dev'
@@ -579,7 +586,7 @@ package_info_python3() {
          linux) PACKAGE_DEP_LIB="$PACKAGE_DEP_LIB libuuid libnsl libxcrypt" ;;
     esac
 
-    PACKAGE_INSTALL='configure --with-system-expat --with-system-ffi --with-readline=editline --with-openssl=$PACKAGE_INSTALL_DIR --with-ensurepip=yes --with-lto --enable-ipv6 --enable-static --disable-shared --enable-largefile --disable-option-checking --disable-nls --disable-debug --enable-loadable-sqlite-extensions --disable-profiling py_cv_module__tkinter=disabled'
+    PACKAGE_INSTALL='configure --with-system-expat --with-system-ffi --with-readline=editline --with-openssl=$PACKAGE_INSTALL_DIR --with-ensurepip=yes --with-lto --enable-ipv6 --enable-static --disable-shared --enable-largefile --disable-option-checking --disable-nls --disable-debug --enable-loadable-sqlite-extensions --disable-profiling py_cv_module__tkinter=disabled ac_cv_search_dbm_open=-lgdbm_compat'
 
     PACKAGE_DOPATCH='
 unset PYTHONHOME
