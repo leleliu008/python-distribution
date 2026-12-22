@@ -602,7 +602,7 @@ export LIBZSTD_CFLAGS="-I$AUX_INCLUDE_DIR"
 export LIBZSTD_LIBS="-L$AUX_LIBRARY_DIR -lzstd -lpthread"
 
 export LIBSQLITE3_CFLAGS="-I$AUX_INCLUDE_DIR"
-export LIBSQLITE3_LIBS="-L$AUX_LIBRARY_DIR -lsqlite3"
+export LIBSQLITE3_LIBS="-L$AUX_LIBRARY_DIR -lsqlite3 -lpthread"
 
 case $NATIVE_PLATFORM_TYPE in
     darwin)
@@ -693,7 +693,7 @@ export GDBM_LIBS="-L$AUX_LIBRARY_DIR -lgdbm_compat -lgdbm"
 
 export OPENSSL_INCLUDES="-I$AUX_INCLUDE_DIR"
 export OPENSSL_LDFLAGS="-L$AUX_LIBRARY_DIR"
-export OPENSSL_LIBS="-lssl -lcrypto -lpthread -ldl"
+export OPENSSL_LIBS="-lssl -lcrypto -lpthread"
 
 unset LIBMPDEC_CFLAGS
 unset LIBMPDEC_LIBS
@@ -704,7 +704,11 @@ unset TCLTK_LIBS
 unset X11_CFLAGS
 unset X11_LIBS
 
-export LIBS=-lm
+if [ "$NATIVE_PLATFORM_TYPE" = linux ] ; then
+    export LIBS="-lm -ldl"
+else
+    export LIBS="-lm"
+fi
 
 gsed -i "s|-lgdbm_compat|-lgdbm_compat -lgdbm|" configure
 '
