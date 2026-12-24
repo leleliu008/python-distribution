@@ -163,7 +163,7 @@ int main(int argc, char* argv[]) {
 
     char pythonExeFilePath[PATH_MAX];
 
-    int ret = snprintf(pythonExeFilePath, PATH_MAX, "%s/python.exe", selfExePath);
+    int ret = snprintf(pythonExeFilePath, PATH_MAX, "%s/python3.exe", selfExePath);
 
     if (ret < 0) {
         perror(NULL);

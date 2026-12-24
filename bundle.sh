@@ -149,7 +149,23 @@ __setup_netbsd() {
 }
 
 __setup_macos() {
-    run brew install coreutils findutils grep gnu-sed make
+    NATIVE_PLATFORM_ARCH="$(uname -m)"
+
+    if [ "$NATIVE_PLATFORM_ARCH" = arm64 ] ; then
+        for x in 'grep-3.12' 'gsed-4.10' 'gmake-4.4.1' 'coreutils-9.9' 'findutils-4.10.0'
+        do
+            f="$x-MacOSX-15.0-arm64.tar.xz"
+            run curl --fail -LO "https://github.com/leleliu008/uppm-package-repository-macos-15.0-arm64/releases/download/2026.08.10.1/$f"
+            run bsdtar xf "$f" --strip-components=1
+        done
+    else
+        for x in 'grep-3.11' 'gsed-4.9' 'gmake-4.4.1' 'coreutils-9.5' 'findutils-4.10.0'
+        do
+            f="$x-MacOSX-15.0-x86_64.release.tar.xz"
+            run curl --fail -LO "https://github.com/leleliu008/uppm-package-repository-macos-15.0-x86_64/releases/download/2025.03.12/$f"
+            run bsdtar xf "$f" --strip-components=1
+        done
+    fi
 }
 
 __setup_linux() {
@@ -197,11 +213,11 @@ __setup_$TARGET_PLATFORM_TYPE
 
 ######################################################
 
+PYTHON_EDITION="${1%.*}"
+
 PREFIX="python-$1-$2"
 
 run $sudo install -d -g $(id -g) -o $(id -u) "$PREFIX"
-
-PYTHON_EDITION="${1%.*}"
 
 run ./build.sh install "$PYTHON_EDITION" --prefix="$PREFIX"
 
@@ -211,28 +227,86 @@ run mv *.sh *.c "$PREFIX/"
 
 run cd "$PREFIX"
 
-######################################################
+run ls -l
 
-run cd lib
+run mv python.c bin/
 
-LIBPYTHON_FILENAME="libpython$PYTHON_EDITION.a"
+##############################
 
-LIBPYTHON_FILEPATH="$(find "python$PYTHON_EDITION" -maxdepth 2 -mindepth 2 -type f -name "$LIBPYTHON_FILENAME")"
+unset CC
 
-run ln -sf "../../$LIBPYTHON_FILENAME" "$LIBPYTHON_FILEPATH"
+CC="$(command -v cc || command -v clang || command -v gcc)" || abort 1 'C Compiler not found.'
 
-run rm -rf python$PYTHON_EDITION/test/
+CC="$CC -std=gnu99 -Os -flto"
 
-gsed -i '1c #!/usr/bin/env python3' "${LIBPYTHON_FILEPATH%/*}/python-config.py"
+if [ "$TARGET_PLATFORM_TYPE" = macos ] ; then
+    CC="$CC -Wl,-S"
+else
+    CC="$CC -Wl,-s -static"
+fi
 
-gsed -i '/^prefix=/c prefix=${pcfiledir}/../..' pkgconfig/*.pc
+##############################
 
-find . -depth -type d -name __pycache__ -exec rm -rfv {} +
+if [ "$TARGET_PLATFORM_TYPE" = linux ] ; then
+    run $CC -o elftool-print-needed      elftool-print-needed.c
+    run $CC -o elftool-print-interpreter elftool-print-interpreter.c
+fi
 
-#####################################################
-########## change hard links to soft links ##########
+##############################
 
-run cd ../bin
+run cd bin
+
+run ls -l
+
+##############################
+
+if [ "$TARGET_PLATFORM_TYPE" = macos ] ; then
+    run otool   -l python3
+else
+    run readelf -d python3
+fi
+
+##############################
+
+if [ "$TARGET_PLATFORM_TYPE" = linux ] ; then
+    DYNAMIC_LOADER_PATH="$(../elftool-print-interpreter python3)"
+    DYNAMIC_LOADER_NAME="${DYNAMIC_LOADER_PATH##*/}"
+
+    gsed -i "s|ld-linux-x86-64\.so\.2|$DYNAMIC_LOADER_NAME|" python.c
+
+    ##############################
+
+    NEEDEDs="$(../elftool-print-needed python3)"
+
+    run install -d runtime/
+    run cd         runtime/
+
+    for FILENAME in $NEEDEDs
+    do
+        FILEPATH="$(gcc -print-file-name="$FILENAME")"
+        run cp -L "$FILEPATH" .
+    done
+
+    [ -f    "$DYNAMIC_LOADER_NAME" ] || {
+        case $DYNAMIC_LOADER_NAME in
+            ld-musl-*.so.1)
+                run ln -s "libc.musl${DYNAMIC_LOADER_NAME#ld-musl}" "$DYNAMIC_LOADER_NAME"
+        esac
+    }
+
+    run cd ..
+fi
+
+##############################
+
+run rm python3
+
+run $CC python.c -o python3
+run $CC python.c -o python3-shim -DSCRIPT_MODE
+
+run mv "python$PYTHON_EDITION" python3.exe
+
+##############################
 
 if [ -f 2to3 ] ; then
     run ln -sf 2to3-$PYTHON_EDITION 2to3
@@ -261,18 +335,30 @@ do
     fi
 done
 
-##############################
+######################################################
+
+run cd ../lib
+
+LIBPYTHON_FILENAME="libpython$PYTHON_EDITION.a"
+
+LIBPYTHON_FILEPATH="$(find "python$PYTHON_EDITION" -maxdepth 2 -mindepth 2 -type f -name "$LIBPYTHON_FILENAME")"
+
+run ln -sf "../../$LIBPYTHON_FILENAME" "$LIBPYTHON_FILEPATH"
+
+run rm -rf python$PYTHON_EDITION/test/
+
+gsed -i '1c #!/usr/bin/env python3' "${LIBPYTHON_FILEPATH%/*}/python-config.py"
+
+gsed -i '/^prefix=/c prefix=${pcfiledir}/../..' pkgconfig/*.pc
+
+find . -depth -type d -name __pycache__ -exec rm -rfv {} +
 
 run cd ..
 
-##############################
-
-if [ "$TARGET_PLATFORM_TYPE" = linux ] ; then
-    run ./linux-portable.sh
-fi
-
-##############################
+run bin/python3 --version
 
 run cd ..
+
+#####################################################
 
 run bsdtar cvaf "$PREFIX.tar.xz" "$PREFIX"

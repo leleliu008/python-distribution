@@ -717,6 +717,10 @@ else
     export LIBS="-lm"
 fi
 
+if [ "$NATIVE_PLATFORM_TYPE" = midnightbsd ] ; then
+    gsed -i "s|DragonFly|MidnightBSD|g" configure
+fi
+
 gsed -i "s|-lgdbm_compat|-lgdbm_compat -lgdbm|" configure
 '
 
@@ -992,7 +996,7 @@ inspect_install_arguments() {
     unset DEBUG_LD
 
     case $1 in
-        3.1[0-4])
+        3.1[0-5])
             ;;
         3.9);;
         *)  abort 1 "unsupported python edition: $1"
@@ -1149,8 +1153,6 @@ inspect_install_arguments() {
     unset LD_ARGS
     unset SYSROOT
 
-    unset LD
-
     if [ "$NATIVE_PLATFORM_TYPE" = darwin ] ; then
         [ -z "$CC"      ] &&      CC="$(xcrun --sdk macosx --find clang)"
         [ -z "$AR"      ] &&      AR="$(xcrun --sdk macosx --find ar)"
@@ -1222,6 +1224,7 @@ EOF
          netbsd) LD_ARGS="$LD_ARGS -lpthread" ;;
         openbsd) LD_ARGS="$LD_ARGS -lpthread" ;;
         freebsd) LD_ARGS="$LD_ARGS -lrt" ;;
+        midnightbsd) LD_ARGS="$LD_ARGS -lrt" ;;
     esac
 
     #########################################################################################
@@ -1253,8 +1256,6 @@ EOF
     do
         export "${TOOL}"
     done
-
-    export LD="$CC"
 
     #########################################################################################
 
