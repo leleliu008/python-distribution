@@ -321,6 +321,7 @@ done
 
 for f in *
 do
+    [ -d "$f" ] && continue
     [ -L "$f" ] && continue
 
     X="$(head -c2 "$f")"
@@ -330,7 +331,7 @@ do
 
         case "$Y" in
             */bin/python3*)
-                gsed -i '1c #!/usr/bin/env python3' "$f"
+                run gsed -i '1c #!/usr/bin/env python3' "$f"
         esac
     fi
 done
